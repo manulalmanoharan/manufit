@@ -55,7 +55,7 @@ export default function ClientProfileDashboard({ data, roomId }: ClientProfileDa
         <section className="client-panel client-progress-panel">
           <div className="client-panel-heading"><div><p className="client-eyebrow"><FiTrendingUp size={14} /> PROGRESS</p><h2>Your progress</h2></div><span>{monthly.length ? `${monthly.length} entries` : 'Getting started'}</span></div>
           {trend.length ? <div className="client-chart" aria-label="Recent progress chart">{trend.map((entry) => <div className="client-chart-column" key={entry.date}><div className="client-chart-bar" style={{ height: `${Math.max(12, (Number(entry.weight) / maxWeight) * 100)}%` }} title={`${entry.weight} ${entry.date}`} /><span>{formatDate(entry.date)}</span></div>)}</div> : <div className="client-empty-state"><FiTrendingUp size={25} /><p>Your measurements will turn into a progress story here.</p></div>}
-          <a className="client-action-link" href={`/monthlytrack${suffix}`}>Open progress tracker <FiArrowRight size={16} /></a>
+          <a className="client-action-link" href={`/monthly-progress${suffix}`}>Open Monthly Progress <FiArrowRight size={16} /></a>
         </section>
 
         <section className="client-panel client-streak-panel">
@@ -67,9 +67,9 @@ export default function ClientProfileDashboard({ data, roomId }: ClientProfileDa
 
         <section className="client-panel client-quick-panel">
           <div className="client-panel-heading"><div><p className="client-eyebrow"><FiCalendar size={14} /> QUICK ACTIONS</p><h2>Stay on track</h2></div></div>
-          <a className="client-quick-action" href={`/dailytrack/form${suffix}`}><span><FiCheck size={18} /><b>Daily check-in</b><small>Log food, sleep, stress and training</small></span><FiArrowRight size={17} /></a>
-          <a className="client-quick-action" href={`/dailytrack${suffix}`}><span><FiCalendar size={18} /><b>View daily history</b><small>{daily.length} saved check-ins</small></span><FiArrowRight size={17} /></a>
-          <a className="client-quick-action" href={`/monthlytrack${suffix}`}><span><FiUser size={18} /><b>Update measurements</b><small>Keep your progress current</small></span><FiArrowRight size={17} /></a>
+          <a className="client-quick-action" href={`/daily-checkin/form${suffix}`}><span><FiCheck size={18} /><b>Daily Check-in</b><small>Log food, sleep, stress and training</small></span><FiArrowRight size={17} /></a>
+          <a className="client-quick-action" href={`/daily-checkin${suffix}`}><span><FiCalendar size={18} /><b>View check-in history</b><small>{daily.length} saved check-ins</small></span><FiArrowRight size={17} /></a>
+          <a className="client-quick-action" href={`/monthly-progress${suffix}`}><span><FiUser size={18} /><b>Update measurements</b><small>Keep your progress current</small></span><FiArrowRight size={17} /></a>
         </section>
       </div>
     </main>

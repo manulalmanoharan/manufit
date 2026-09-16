@@ -1,11 +1,11 @@
 ﻿import { useEffect, useState } from 'react'
-import MonthlyTrack from './features/monthlytrack/MonthlyTrack'
+import MonthlyProgress from './features/monthlytrack/MonthlyTrack'
 import NewHero from './components/NewHero'
 import NewNavbar from './components/NewNavbar'
 import { AuthProvider, Login, ProtectedApp, RegisterPage, useAuth } from './auth'
 import { FiBarChart2, FiCalendar, FiLogOut, FiUser } from 'react-icons/fi'
 
-type TrackerRecord = {
+type CheckInRecord = {
   date: string
   food: string
   sleep: string
@@ -14,15 +14,15 @@ type TrackerRecord = {
   submitted_by?: string
 }
 
-type TrackerCategory = {
-  key: keyof Omit<TrackerRecord, 'date'>
+type CheckInCategory = {
+  key: keyof Omit<CheckInRecord, 'date'>
   icon: string
   title: string
   question: string
   options: string[]
 }
 
-const categories: TrackerCategory[] = [
+const categories: CheckInCategory[] = [
   { key: 'food', icon: '🍽️', title: 'Food / Portion Control', question: 'How was your portion control today?', options: ['Good', 'Partly', 'Poor'] },
   { key: 'sleep', icon: '😴', title: 'Sleep', question: 'How many hours did you sleep?', options: ['5h', '6h', '7h', '8h', '9h+'] },
   { key: 'stress', icon: '😰', title: 'Stress', question: 'How was your stress today?', options: ['Low', 'Medium', 'High'] },
@@ -32,11 +32,11 @@ const categories: TrackerCategory[] = [
 const getToday = () => new Date().toISOString().slice(0, 10)
 const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
-function DailyTrack({ view = 'list' }: { view?: 'list' | 'form' }) {
+function DailyCheckIn({ view = 'list' }: { view?: 'list' | 'form' }) {
   const { getDashboard } = useAuth()
   const roomId = new URLSearchParams(window.location.search).get('clientId')
-  const [selections, setSelections] = useState<Omit<TrackerRecord, 'date'>>({ food: '', sleep: '', stress: '', training: '' })
-  const [records, setRecords] = useState<TrackerRecord[]>([])
+  const [selections, setSelections] = useState<Omit<CheckInRecord, 'date'>>({ food: '', sleep: '', stress: '', training: '' })
+  const [records, setRecords] = useState<CheckInRecord[]>([])
   const [saved, setSaved] = useState(false)
   const [editingDate, setEditingDate] = useState<string | null>(null)
   const [saveMessage, setSaveMessage] = useState('Today\'s check-in is saved.')
@@ -47,7 +47,7 @@ function DailyTrack({ view = 'list' }: { view?: 'list' | 'form' }) {
   const PAGE_SIZE = 10
 
   useEffect(() => {
-    getDashboard(roomId ? Number(roomId) : undefined).then((dashboard) => setRecords(dashboard.daily as TrackerRecord[])).catch(() => setRecords([]))
+    getDashboard(roomId ? Number(roomId) : undefined).then((dashboard) => setRecords(dashboard.daily as CheckInRecord[])).catch(() => setRecords([]))
   }, [])
 
   useEffect(() => { setCurrentPage(1) }, [records.length])
@@ -108,7 +108,7 @@ function DailyTrack({ view = 'list' }: { view?: 'list' | 'form' }) {
     })
   }
 
-  const editRecord = (record: TrackerRecord) => {
+  const editRecord = (record: CheckInRecord) => {
     setSelections({ food: record.food, sleep: record.sleep, stress: record.stress, training: record.training })
     setEditingDate(record.date)
     setSaved(false)
@@ -124,7 +124,7 @@ function DailyTrack({ view = 'list' }: { view?: 'list' | 'form' }) {
     <main className="tracker-page">
       <div className="tracker-shell">
         {showForm && (
-          <section className="tracker-form" aria-label="Daily tracker form">
+          <section className="tracker-form" aria-label="Daily check-in form">
             <div className="daily-date-picker-wrap">
               <label className="daily-date-picker"><span>Select date</span><input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value || getToday())} /></label>
             </div>
@@ -185,7 +185,7 @@ function DailyTrack({ view = 'list' }: { view?: 'list' | 'form' }) {
                 </tbody></table></div>
 
                 {records.length > PAGE_SIZE && (
-                  <div className="history-pagination" aria-label="Daily track pagination">
+                  <div className="history-pagination" aria-label="Daily check-in pagination">
                     <button type="button" className="pager-button" disabled={currentPage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>Previous</button>
                     <span className="pager-status">Page {currentPage} of {totalPages}</span>
                     <button type="button" className="pager-button" disabled={currentPage === totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}>Next</button>
@@ -210,8 +210,8 @@ function DashboardShell({ initialTab, initialDailyView }: { initialTab?: 'daily'
   useEffect(() => { if (initialTab) setActiveTab(initialTab); if (initialDailyView) setDailyView(initialDailyView) }, [initialTab, initialDailyView])
 
   const menuItems = [
-    { key: 'daily', label: 'Daily Tracker', icon: <FiCalendar size={18} /> },
-    { key: 'monthly', label: 'Monthly Tracker', icon: <FiBarChart2 size={18} /> },
+    { key: 'daily', label: 'Daily Check-in', icon: <FiCalendar size={18} /> },
+    { key: 'monthly', label: 'Monthly Progress', icon: <FiBarChart2 size={18} /> },
   ] as const
 
   return (
@@ -223,13 +223,13 @@ function DashboardShell({ initialTab, initialDailyView }: { initialTab?: 'daily'
             <div key={item.key} className="admin-menu-group">
               <button type="button" className={`admin-menu-item ${activeTab === item.key ? 'active' : ''}`} onClick={() => {
                 setActiveTab(item.key)
-                if (item.key === 'daily') { setDailyView('list'); window.history.pushState({}, '', '/dailytrack') }
-                else { window.history.pushState({}, '', '/monthlytrack') }
+                if (item.key === 'daily') { setDailyView('list'); window.history.pushState({}, '', '/daily-checkin') }
+                else { window.history.pushState({}, '', '/monthly-progress') }
               }}><span className="admin-menu-icon">{item.icon}</span>{item.label}</button>
               {item.key === 'daily' && activeTab === 'daily' && (
                 <div className="admin-submenu">
-                  <button type="button" className={`admin-submenu-item ${dailyView === 'list' ? 'active' : ''}`} onClick={() => { setDailyView('list'); window.history.pushState({}, '', '/dailytrack') }}>Daily Track List</button>
-                  <button type="button" className={`admin-submenu-item ${dailyView === 'form' ? 'active' : ''}`} onClick={() => { setDailyView('form'); window.history.pushState({}, '', '/dailytrack/form') }}>Daily Track Form</button>
+                  <button type="button" className={`admin-submenu-item ${dailyView === 'list' ? 'active' : ''}`} onClick={() => { setDailyView('list'); window.history.pushState({}, '', '/daily-checkin') }}>Check-in history</button>
+                  <button type="button" className={`admin-submenu-item ${dailyView === 'form' ? 'active' : ''}`} onClick={() => { setDailyView('form'); window.history.pushState({}, '', '/daily-checkin/form') }}>Daily Check-in</button>
                 </div>
               )}
             </div>
@@ -239,7 +239,7 @@ function DashboardShell({ initialTab, initialDailyView }: { initialTab?: 'daily'
       </aside>
       <main className="admin-content">
         <header className="admin-topbar"><div className="admin-user-pill" aria-label="User profile"><span className="admin-user-icon"><FiUser size={16} /></span></div></header>
-        <div className="admin-panel">{activeTab === 'daily' ? <DailyTrack view={dailyView} /> : <MonthlyTrack />}</div>
+        <div className="admin-panel">{activeTab === 'daily' ? <DailyCheckIn view={dailyView} /> : <MonthlyProgress />}</div>
       </main>
     </div>
   )
@@ -253,16 +253,16 @@ function AppRoutes() {
   if (!user) {
     if (currentPath === '/login') return <Login />
     if (currentPath === '/register') return <RegisterPage />
-    if (currentPath === '/dailytrack' || currentPath === '/monthlytrack' || currentPath === '/report') return <Login />
+    if (currentPath === '/dailytrack' || currentPath === '/dailytrack/list' || currentPath === '/dailytrack/form' || currentPath === '/daily-checkin' || currentPath === '/daily-checkin/form' || currentPath === '/monthlytrack' || currentPath === '/monthly-progress' || currentPath === '/report') return <Login />
     return <HomePage />
   }
 
   if (currentPath === '/register') return <DashboardShell />
   if (currentPath === '/' || currentPath === '/dashboard') return <DashboardShell />
   if (currentPath === '/profile') return <ProtectedApp />
-  if (currentPath === '/dailytrack' || currentPath === '/dailytrack/list') return <DashboardShell initialTab="daily" initialDailyView="list" />
-  if (currentPath === '/dailytrack/form') return <DashboardShell initialTab="daily" initialDailyView="form" />
-  if (currentPath === '/monthlytrack') return <DashboardShell initialTab="monthly" />
+  if (currentPath === '/daily-checkin' || currentPath === '/dailytrack' || currentPath === '/dailytrack/list') return <DashboardShell initialTab="daily" initialDailyView="list" />
+  if (currentPath === '/daily-checkin/form' || currentPath === '/dailytrack/form') return <DashboardShell initialTab="daily" initialDailyView="form" />
+  if (currentPath === '/monthly-progress' || currentPath === '/monthlytrack') return <DashboardShell initialTab="monthly" />
   if (currentPath === '/admin/clients') return <ProtectedApp />
   if (currentPath.startsWith('/admin/clients/')) return <ProtectedApp />
   if (currentPath === '/report') return <ProtectedApp />

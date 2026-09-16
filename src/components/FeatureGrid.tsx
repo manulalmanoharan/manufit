@@ -12,13 +12,13 @@ export default function FeatureGrid() {
       icon: <FiCheckCircle size={32} />,
       title: 'Daily Check-In',
       description: 'Track your daily habits and progress',
-      route: '/dailytrack'
+      route: '/daily-checkin'
     },
     {
       icon: <FiTrendingUp size={32} />,
       title: 'Monthly Progress',
       description: 'Review your monthly achievements and trends',
-      route: '/monthlytrack'
+      route: '/monthly-progress'
     },
     {
       icon: <FiCalendar size={32} />,

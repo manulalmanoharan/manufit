@@ -81,12 +81,12 @@ export default function Navbar() {
               </Link>
             ))}
             <a
-              href="/dailytrack"
+              href="/daily-checkin"
               className="text-primary-400 hover:text-primary-300 cursor-pointer transition font-semibold text-sm"
             >
-              Daily Tracker
+              Daily Check-in
             </a>
-            <a href="/monthlytrack" className="text-primary-400 hover:text-primary-300 cursor-pointer transition font-semibold text-sm">Monthly Track</a>
+            <a href="/monthly-progress" className="text-primary-400 hover:text-primary-300 cursor-pointer transition font-semibold text-sm">Monthly Progress</a>
           </div>
 
           {/* CTA Button */}
@@ -133,13 +133,13 @@ export default function Navbar() {
               </Link>
             ))}
             <a
-              href="/dailytrack"
+              href="/daily-checkin"
               className="text-primary-400 hover:text-primary-300 cursor-pointer transition font-medium py-2 border-b border-dark-700"
               onClick={() => setIsOpen(false)}
             >
-              Daily Tracker
+              Daily Check-in
             </a>
-            <a href="/monthlytrack" className="text-primary-400 hover:text-primary-300 cursor-pointer transition font-medium py-2 border-b border-dark-700" onClick={() => setIsOpen(false)}>Monthly Track</a>
+            <a href="/monthly-progress" className="text-primary-400 hover:text-primary-300 cursor-pointer transition font-medium py-2 border-b border-dark-700" onClick={() => setIsOpen(false)}>Monthly Progress</a>
             <button className="mt-4 w-full px-4 py-2 bg-gradient-to-r from-primary-500 to-secondary-500 text-white font-semibold rounded-lg btn-glow">
               Book Free Consultation
             </button>

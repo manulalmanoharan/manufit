@@ -331,6 +331,39 @@
   }
   .segmented button.active{ background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,0.08); }
 
+  .client-dashboard{ padding:0 0 8px; }
+  .client-welcome{ padding:4px 2px 22px; }
+  .client-eyebrow{ display:flex; align-items:center; gap:7px; margin:0 0 8px; color:var(--accent); font-size:.72rem; font-weight:700; letter-spacing:.12em; }
+  .client-welcome h1{ font-family:'Outfit',sans-serif; font-size:1.6rem; line-height:1.1; margin:0 0 7px; }
+  .client-welcome p:not(.client-eyebrow){ color:var(--ink-soft); font-size:.86rem; margin:0; }
+  .client-stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .client-stat-card{ min-height:98px; padding:13px 10px; border:1px solid var(--hairline); border-radius:12px; background:var(--surface); }
+  .client-stat-card-highlight{ color:#fff; background:var(--ink); border-color:var(--ink); }
+  .client-stat-card span,.client-stat-card small{ display:block; font-size:.68rem; }
+  .client-stat-card span{ min-height:28px; color:var(--ink-soft); font-weight:600; }
+  .client-stat-card-highlight span,.client-stat-card-highlight small{ color:#d8d5ce; }
+  .client-stat-card strong{ display:inline-block; margin:5px 3px 0 0; font-family:'Outfit',sans-serif; font-size:1.55rem; }
+  .client-stat-card small{ display:inline-block; color:var(--ink-soft); }
+  .client-panel{ padding:16px; border:1px solid var(--hairline); border-radius:14px; background:var(--surface); margin-bottom:12px; }
+  .client-panel-heading{ display:flex; align-items:start; justify-content:space-between; gap:8px; margin-bottom:16px; }
+  .client-panel-heading .client-eyebrow{ margin-bottom:5px; }
+  .client-panel-heading h2{ font-family:'Outfit',sans-serif; font-size:1.08rem; margin:0; }
+  .client-panel-heading>span{ color:var(--ink-soft); font-size:.72rem; }
+  .client-empty-state{ display:grid; place-items:center; min-height:150px; color:var(--accent); text-align:center; background:var(--accent-fill-soft); border-radius:10px; }
+  .client-empty-state p{ max-width:210px; margin:8px 0 0; color:var(--ink-soft); font-size:.78rem; line-height:1.4; }
+  .client-action-link{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; color:var(--accent); font-size:.8rem; font-weight:700; text-decoration:none; }
+  .client-streak-number{ color:var(--accent); font-family:'Outfit',sans-serif; font-size:2.4rem; font-weight:700; }
+  .client-streak-number span{ margin-left:6px; color:var(--ink-soft); font-family:inherit; font-size:.8rem; }
+  .client-week-dots{ display:flex; gap:8px; margin:8px 0 13px; }
+  .client-week-dots span{ width:13px; height:13px; border:1px solid var(--hairline); border-radius:50%; }
+  .client-week-dots span.filled{ border-color:var(--accent); background:var(--accent); }
+  .client-muted{ margin:0; color:var(--ink-soft); font-size:.78rem; line-height:1.4; }
+  .client-quick-action{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; border-top:1px solid var(--hairline); color:var(--ink); text-decoration:none; }
+  .client-quick-action>span{ display:grid; grid-template-columns:22px 1fr; column-gap:8px; align-items:center; }
+  .client-quick-action b{ font-size:.8rem; }
+  .client-quick-action small{ grid-column:2; margin-top:2px; color:var(--ink-soft); font-size:.68rem; }
+  @media(max-width:360px){ .client-stat-card{ padding-inline:7px; } .client-stat-card span{ font-size:.62rem; } .client-stat-card strong{ font-size:1.35rem; } }
+
   /* ---------- footer nav ---------- */
   footer.tabbar{
     flex:0 0 auto;
@@ -511,7 +544,7 @@
       </div>
     </header>
     <main>
-      <div class="profile-hero">
+      <div class="profile-hero" id="profileHero">
         <div class="big-avatar" id="bigAvatar">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.7 0 4.9-2.2 4.9-4.9S14.7 2.2 12 2.2 7.1 4.4 7.1 7.1 9.3 12 12 12zm0 2.5c-3.5 0-10.5 1.7-10.5 5.2v1.1c0 .7.6 1.2 1.2 1.2h18.6c.7 0 1.2-.6 1.2-1.2v-1.1c0-3.5-7-5.2-10.5-5.2z"/></svg>
         </div>
@@ -537,11 +570,40 @@
       </div>
 
       <div class="card" id="accountCard" style="display:none">
-        <h2>Account</h2>
         <div class="setting-row">
           <div><div class="label" id="acctName">—</div><div class="desc" id="acctEmail">—</div></div>
         </div>
-        <button class="btn-danger-outline" id="logoutBtn" style="margin-top:18px">Log out</button>
+      </div>
+
+      <div class="client-dashboard" id="clientProfileDashboard" style="display:none">
+        <section class="client-welcome">
+          <p class="client-eyebrow"><span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--accent)"></span> YOUR TRAINING ROOM</p>
+          <h1>Welcome back, <span id="dashboardName">Rider</span>.</h1>
+          <p>Keep building a healthier, stronger routine.</p>
+        </section>
+        <section class="client-stat-grid" aria-label="Weekly progress">
+          <article class="client-stat-card client-stat-card-highlight"><span>Logged this week</span><strong>1</strong><small>of 7 days</small></article>
+          <article class="client-stat-card"><span>Workouts complete</span><strong>0</strong><small>all time</small></article>
+          <article class="client-stat-card"><span>Progress entries</span><strong>0</strong><small>measurements</small></article>
+        </section>
+        <section class="client-panel">
+          <div class="client-panel-heading"><div><p class="client-eyebrow">↗ PROGRESS</p><h2>Your progress</h2></div><span>Getting started</span></div>
+          <div class="client-empty-state"><div><div style="font-size:24px">↗</div><p>Your measurements will turn into a progress story here.</p></div></div>
+          <a class="client-action-link" href="#" onclick="showNav('you');showTab('progress');return false">Open progress tracker <span>→</span></a>
+        </section>
+        <section class="client-panel">
+          <div class="client-panel-heading"><div><p class="client-eyebrow">✓ CONSISTENCY</p><h2>Keep your streak</h2></div></div>
+          <div class="client-streak-number">1<span>day</span></div>
+          <div class="client-week-dots"><span class="filled"></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <p class="client-muted">A small check-in today keeps the habit moving.</p>
+        </section>
+        <section class="client-panel">
+          <div class="client-panel-heading"><div><p class="client-eyebrow">QUICK ACTIONS</p><h2>Stay on track</h2></div></div>
+          <a class="client-quick-action" href="#" onclick="showNav('you');showTab('workouts');return false"><span><span>✓</span><b>Daily check-in</b><small>Log food, sleep, stress and training</small></span><span>→</span></a>
+          <a class="client-quick-action" href="#" onclick="showNav('you');showTab('activities');return false"><span><span>◷</span><b>View daily history</b><small>Review your saved check-ins</small></span><span>→</span></a>
+          <a class="client-quick-action" href="#" onclick="settingsPage.classList.add('open');return false"><span><span>◈</span><b>Update preferences</b><small>Keep your training room personal</small></span><span>→</span></a>
+        </section>
+        <button class="btn-danger-outline" id="logoutBtn">Log out</button>
       </div>
     </main>
   </div>
@@ -702,6 +764,7 @@ function initials(name){
 }
 
 function renderAuth(){
+  const clientDashboard = document.getElementById('clientProfileDashboard');
   if(state.loggedIn){
     avatarIcon.style.display = 'none';
     avatarInitials.style.display = '';
@@ -712,9 +775,12 @@ function renderAuth(){
     document.getElementById('profileName').textContent = state.name || 'Rider';
     document.getElementById('profileSub').textContent = state.email;
     document.getElementById('loginCard').style.display = 'none';
-    document.getElementById('accountCard').style.display = '';
+    document.getElementById('accountCard').style.display = 'none';
+    document.getElementById('profileHero').style.display = 'none';
     document.getElementById('acctName').textContent = state.name || 'Rider';
     document.getElementById('acctEmail').textContent = state.email;
+    document.getElementById('dashboardName').textContent = state.name || 'Rider';
+    clientDashboard.style.display = '';
   } else {
     avatarIcon.style.display = '';
     avatarInitials.style.display = 'none';
@@ -725,6 +791,8 @@ function renderAuth(){
     document.getElementById('profileSub').textContent = "You're browsing without an account";
     document.getElementById('loginCard').style.display = '';
     document.getElementById('accountCard').style.display = 'none';
+    document.getElementById('profileHero').style.display = '';
+    clientDashboard.style.display = 'none';
   }
 }
 

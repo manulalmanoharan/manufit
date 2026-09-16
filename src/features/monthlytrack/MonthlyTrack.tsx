@@ -33,7 +33,7 @@ const toNumberOrNull = (value: string) => value === '' ? null : Number(value)
 
 type MonthlyForm = typeof emptyMonthlyForm
 
-function MonthlyTrack() {
+function MonthlyProgress() {
   const { getDashboard } = useAuth()
   const roomId = new URLSearchParams(window.location.search).get('clientId')
   const [form, setForm] = useState<MonthlyForm>(emptyMonthlyForm)
@@ -103,4 +103,4 @@ function MonthlyTrack() {
   )
 }
 
-export default MonthlyTrack
+export default MonthlyProgress
