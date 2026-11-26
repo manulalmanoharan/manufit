@@ -1,28 +1,56 @@
 ﻿import { createContext, FormEvent, ReactNode, useContext, useEffect, useState } from 'react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { FiCheck, FiFrown, FiMeh, FiSmile, FiUsers } from 'react-icons/fi'
 import ClientProfileDashboard from './components/ClientProfileDashboard'
+import { classifyDailyCheckInMood, filterDailyCheckIns, TrainerDailyCheckIn } from './features/trainer/dailyCheckins'
 
 // TEMPORARY TESTING-ONLY AUTH: restore password-based authentication before real clients use this app.
-export type User = { id: number; email: string | null; phone?: string | null; role: 'trainer' | 'client'; clientId: number | null; mustChangePassword?: boolean }
+export type User = { id: number; email: string | null; phone?: string | null; role: 'owner' | 'trainer' | 'client'; clientId: number | null; mustChangePassword?: boolean }
 export type DashboardData = { profile: { name: string; goal: string; phone: string } | null; daily: any[]; monthly: any[]; slots: any[]; reports: any[] }
 export const API = 'http://localhost:8787/api'
 
-type ClientEntry = { id: number; email: string; name: string; goal: string; created_at?: string; clientId?: number | null }
+type ClientEntry = { id: number; email: string; name: string; goal: string; created_at?: string; createdAt?: string; habitScore?: number | null; clientId?: number | null }
+type TrainerDailyDashboard = {
+  totalClients: number
+  checkedIn: number
+  checkins: TrainerDailyCheckIn[]
+}
 type RangeKey = 'thisMonth' | 'last30' | 'custom'
 
 type AuthContextValue = {
   user: User | null;
   loading: boolean;
   login: (contact: string) => Promise<string | null>;
-  register: (data: { email: string; phone: string }) => Promise<string | null>;
+  register: (data: RegistrationData) => Promise<string | null>;
   logout: () => void;
   changePassword: (password: string) => Promise<string | null>;
   updateProfile: (profile: { name: string; goal: string; age: number | string; gender: string }) => Promise<string | null>;
   getDashboard: (clientId?: number) => Promise<DashboardData>
 }
+type RegistrationData = {
+  name?: string
+  email: string
+  phone: string
+  gender?: string
+  dateOfBirth?: string
+  goals?: string[]
+  weight?: number
+  height?: number
+  activityLevel?: string
+  medicalConditions?: string
+  injuries?: string
+  medication?: string
+  allergies?: string
+  notes?: string
+}
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+const formatClientJoined = (value?: string | null) => {
+  if (!value) return '—'
+  const date = new Date(value.replace(' ', 'T'))
+  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
 const getToday = () => new Date().toISOString().slice(0, 10)
 const addDays = (dateString: string, days: number) => {
   const date = new Date(`${dateString}T00:00:00`)
@@ -55,8 +83,9 @@ const parseSleepHours = (value: string) => {
 const parseStressScore = (value: string) => {
   const normalized = String(value).toLowerCase()
   if (normalized === 'low') return 1
-  if (normalized === 'medium') return 2
+  if (normalized === 'medium' || normalized === 'moderate') return 2
   if (normalized === 'high') return 3
+  if (normalized === 'very high') return 4
   return 0
 }
 
@@ -65,8 +94,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(Boolean(user))
   useEffect(() => { if (!user) { setLoading(false); return }; fetch(`${API}/auth/me`, { headers: authHeaders() }).then((response) => { if (!response.ok) logout(); return response.json() }).catch(() => logout()).finally(() => setLoading(false)) }, [])
   function authHeaders() { return { Authorization: `Bearer ${localStorage.getItem('manufit-token') ?? ''}`, 'Content-Type': 'application/json' } }
-  async function login(contact: string) { const response = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contact }) }); const data = await response.json(); if (!response.ok) return data.error ?? 'Unable to sign in'; localStorage.setItem('manufit-token', data.token); localStorage.setItem('manufit-user', JSON.stringify(data.user)); setUser(data.user); return null }
-  async function register(data: { email: string; phone: string }) { const response = await fetch(`${API}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); const payload = await response.json(); if (!response.ok) return payload.error ?? 'Unable to create your account'; localStorage.setItem('manufit-token', payload.token); localStorage.setItem('manufit-user', JSON.stringify(payload.user)); setUser(payload.user); return null }
+  async function login(contact: string) { try { const response = await fetch(`${API}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contact }) }); const data = await response.json(); if (!response.ok) return data.error ?? 'Unable to sign in'; localStorage.setItem('manufit-token', data.token); localStorage.setItem('manufit-user', JSON.stringify(data.user)); setUser(data.user); return null } catch { return 'Unable to reach the ManuFit server. Start the API and try again.' } }
+  async function register(data: RegistrationData) { try { const response = await fetch(`${API}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); const payload = await response.json(); if (!response.ok) return payload.error ?? 'Unable to create your account'; localStorage.setItem('manufit-token', payload.token); localStorage.setItem('manufit-user', JSON.stringify(payload.user)); setUser(payload.user); return null } catch { return 'Unable to reach the ManuFit server. Please try again.' } }
   function logout() { localStorage.removeItem('manufit-token'); localStorage.removeItem('manufit-user'); setUser(null) }
   async function changePassword(password: string) { const response = await fetch(`${API}/auth/change-password`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ password }) }); const data = await response.json(); if (!response.ok) return data.error ?? 'Unable to update password'; const nextUser = { ...user, mustChangePassword: false } as User; localStorage.setItem('manufit-user', JSON.stringify(nextUser)); setUser(nextUser); return null }
   async function updateProfile(profile: { name: string; goal: string; age: number | string; gender: string }) { const response = await fetch(`${API}/profile`, { method: 'PATCH', headers: authHeaders(), body: JSON.stringify(profile) }); const data = await response.json(); return response.ok ? null : data.error ?? 'Unable to update your profile' }
@@ -77,6 +106,18 @@ export function useAuth() { const context = useContext(AuthContext); if (!contex
 
 export function Login() {
   const { login } = useAuth(); const [method, setMethod] = useState<'email' | 'phone'>('email'); const [contact, setContact] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
+  const [devMode, setDevMode] = useState(false)
+  useEffect(() => { fetch(`${API}/auth/dev-mode`).then((response) => response.json()).then((data) => setDevMode(Boolean(data.enabled))).catch(() => setDevMode(false)) }, [])
+  async function devLogin(role: 'client' | 'trainer' | 'owner') {
+    setBusy(true); setError('')
+    try {
+      const response = await fetch(`${API}/auth/dev-login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) })
+      const data = await response.json()
+      if (!response.ok) { setError(data.error ?? 'Development login failed'); setBusy(false); return }
+      localStorage.setItem('manufit-token', data.token); localStorage.setItem('manufit-user', JSON.stringify(data.user))
+      window.location.assign(role === 'client' ? '/daily-checkin' : '/dashboard')
+    } catch { setError('Unable to reach the ManuFit server. Start the API and try again.'); setBusy(false) }
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setError('');
@@ -87,32 +128,109 @@ export function Login() {
       return;
     }
     const currentUser = JSON.parse(localStorage.getItem('manufit-user') ?? 'null') as User | null;
-    window.location.assign(currentUser?.role === 'trainer' ? '/' : '/dashboard');
+    window.location.assign(currentUser?.role === 'owner' || currentUser?.role === 'trainer' ? '/dashboard' : '/daily-checkin');
   }
-  return <main className="auth-page"><section className="auth-panel"><div className="auth-mark">MF<span>•</span></div><p className="eyebrow"><span className="eyebrow-dot" /> YOUR TRAINING ROOM</p><h1>Progress, made personal.</h1><p className="auth-intro">Sign in with the contact method you used to register.</p><form onSubmit={submit}><div className="auth-toggle" role="group" aria-label="Contact method"><button type="button" className={method === 'email' ? 'active' : ''} onClick={() => { setMethod('email'); setContact('') }}>Email</button><button type="button" className={method === 'phone' ? 'active' : ''} onClick={() => { setMethod('phone'); setContact('') }}>Phone</button></div><label>{method === 'email' ? 'Email' : 'Phone'}<input type={method === 'email' ? 'email' : 'text'} value={contact} onChange={(event) => setContact(event.target.value)} required autoComplete={method === 'email' ? 'email' : 'tel'} /></label>{error && <p className="auth-error" role="alert">{error}</p>}<button className="auth-submit" disabled={busy}>{busy ? 'SIGNING IN...' : 'SIGN IN'} <span>→</span></button></form><p className="auth-note">New clients can <a href="/register">register here</a>.</p></section></main>
+  return <main className="auth-page"><section className="auth-panel"><div className="auth-brand"><span className="mf-logo-mark auth-logo-mark" aria-hidden="true" /><span>ManuFit</span></div><p className="eyebrow"><span className="eyebrow-dot" /> YOUR TRAINING ROOM</p><h1>Progress, made personal.</h1><p className="auth-intro">Sign in with the contact method you used to register.</p><form onSubmit={submit}><div className="auth-toggle" role="group" aria-label="Contact method"><button type="button" className={method === 'email' ? 'active' : ''} onClick={() => { setMethod('email'); setContact('') }}>Email</button><button type="button" className={method === 'phone' ? 'active' : ''} onClick={() => { setMethod('phone'); setContact('') }}>Phone</button></div><label>{method === 'email' ? 'Email' : 'Phone'}<input type={method === 'email' ? 'email' : 'text'} value={contact} onChange={(event) => setContact(event.target.value)} required autoComplete={method === 'email' ? 'email' : 'tel'} /></label>{error && <p className="auth-error" role="alert">{error}</p>}<button className="auth-submit" disabled={busy}>{busy ? 'SIGNING IN...' : 'SIGN IN'} <span>→</span></button></form><p className="auth-note">New clients can <a href="/register">register here</a>.</p>{devMode && <div className="dev-mode-panel" role="group" aria-label="Development Mode login"><strong>DEVELOPMENT MODE</strong><span>No password needed. Uses dev-only accounts and is disabled in production.</span><div><button type="button" disabled={busy} onClick={() => devLogin('client')}>CLIENT</button><button type="button" disabled={busy} onClick={() => devLogin('trainer')}>TRAINER</button><button type="button" disabled={busy} onClick={() => devLogin('owner')}>OWNER</button></div></div>}</section></main>
 }
 
 export function RegisterPage() {
-  const { register } = useAuth();
-  const [method, setMethod] = useState<'email' | 'phone'>('email');
-  const [contact, setContact] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { register } = useAuth()
+  const [form, setForm] = useState({ name: '', email: '', phone: '', dateOfBirth: '', gender: '', goals: [] as string[], weight: '', height: '', activityLevel: '', medicalConditions: '', injuries: '', medication: 'No', allergies: 'No', notes: '' })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const update = (field: keyof typeof form, value: string) => setForm((current) => ({ ...current, [field]: value }))
+  const toggleGoal = (goal: string) => setForm((current) => ({ ...current, goals: current.goals.includes(goal) ? current.goals.filter((item) => item !== goal) : [...current.goals, goal] }))
 
   async function submit(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    const message = await register({ email: method === 'email' ? contact : '', phone: method === 'phone' ? contact : '' });
-    setBusy(false);
-    if (message) {
-      setError(message);
-      return;
+    event.preventDefault()
+    setError('')
+    if (!form.email.trim() && !form.phone.trim()) {
+      setError('Enter an email address or phone number so you can sign in later.')
+      return
     }
-    window.location.assign('/dashboard');
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError('Enter a valid email address.')
+      return
+    }
+    if (Number(form.weight) < 1 || Number(form.weight) > 500 || Number(form.height) < 50 || Number(form.height) > 260) {
+      setError('Enter a weight between 1 and 500 kg and a height between 50 and 260 cm.')
+      return
+    }
+    setBusy(true)
+    const message = await register({ ...form, email: form.email.trim(), phone: form.phone.trim(), weight: Number(form.weight), height: Number(form.height) })
+    setBusy(false)
+    if (message) {
+      setError(message)
+      return
+    }
+    window.location.assign('/daily-checkin')
   }
 
-  return <main className="auth-page"><section className="auth-panel"><div className="auth-mark">MF<span>•</span></div><p className="eyebrow"><span className="eyebrow-dot" /> JOIN MANUFIT</p><h1>Create your client account.</h1><p className="auth-intro">Choose one contact method. You can complete your profile later.</p><form onSubmit={submit}><div className="auth-toggle" role="group" aria-label="Contact method"><button type="button" className={method === 'email' ? 'active' : ''} onClick={() => { setMethod('email'); setContact('') }}>Email</button><button type="button" className={method === 'phone' ? 'active' : ''} onClick={() => { setMethod('phone'); setContact('') }}>Phone</button></div><label>{method === 'email' ? 'Email' : 'Phone'}<input type={method === 'email' ? 'email' : 'text'} value={contact} onChange={(event) => setContact(event.target.value)} required autoComplete={method === 'email' ? 'email' : 'tel'} /></label>{error && <p className="auth-error" role="alert">{error}</p>}<button className="auth-submit" disabled={busy}>{busy ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'} <span>→</span></button></form><p className="auth-note">Already have an account? <a href="/login">Log in</a>.</p></section></main>
+  const goals = [['Fat Loss', '⚖'], ['Muscle Gain', '🏋'], ['Maintain Weight', '▣'], ['Improve Fitness', '🏃'], ['Improve Strength', '▥'], ['General Health', '♥']]
+  const activities = [
+    ['Sedentary', '🪑', 'Mostly sitting throughout the day'],
+    ['Lightly Active', '🚶', 'Some walking and everyday movement'],
+    ['Moderately Active', '🏃', 'Regular walking or physical activity'],
+    ['Very Active', '🏃‍♂️', 'Frequent exercise or an active routine'],
+    ['Extremely Active', '⛰', 'Intense training or physically demanding work'],
+  ]
+  const selectButton = (field: 'gender' | 'activityLevel', value: string, symbol: string, label: string) => <button type="button" key={value} className={`registration-choice ${form[field] === value ? 'selected' : ''}`} aria-pressed={form[field] === value} onClick={() => update(field, value)}><span className="registration-choice-symbol">{symbol}</span>{label}</button>
+
+  return <main className="registration-page">
+    <aside className="registration-hero" role="img" aria-label="Small Steps. Big Results. ManuFit fitness coaching and mountain scenery." />
+    <div className="registration-main">
+      <div className="registration-topbar"><span>Already have an account?</span><a href="/login">Login</a></div>
+      <form className="registration-panel" onSubmit={submit} noValidate>
+        <h1>Create Your Account</h1>
+        <p className="registration-intro">Join ManuFit and take the first step towards a healthier, stronger you.</p>
+        <div className="registration-steps" aria-label="Registration steps">
+          <div className="registration-step active"><span>1</span><span>Your Details</span></div><i />
+          <div className="registration-step"><span>2</span><span>Goals &amp; Activity</span></div><i />
+          <div className="registration-step"><span>3</span><span>Health &amp; Safety</span></div>
+        </div>
+
+        <section className="registration-section">
+          <div className="registration-section-head"><span className="registration-section-icon">♟</span><div><h2>1. Your Details</h2><p>Let's start with some basic information.</p></div></div>
+          <div className="registration-fields">
+            <div className="registration-field"><label htmlFor="registration-name">Full Name <b>*</b></label><input id="registration-name" autoComplete="name" placeholder="Enter your full name" value={form.name} onChange={(event) => update('name', event.target.value)} required /></div>
+            <div className="registration-field"><label htmlFor="registration-email">Email {!form.phone.trim() && <b>*</b>}</label><input id="registration-email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={(event) => update('email', event.target.value)} /></div>
+            <div className="registration-field"><label htmlFor="registration-phone">Phone Number {!form.email.trim() ? <b>*</b> : form.phone.trim() ? <span>(optional)</span> : null}</label><div className="registration-phone"><span>🇮🇳　⌄　+91</span><input id="registration-phone" type="tel" autoComplete="tel-national" placeholder="Enter phone number" value={form.phone} onChange={(event) => update('phone', event.target.value)} /></div></div>
+            <div className="registration-field"><label htmlFor="registration-dob">Date of Birth <span>(optional)</span></label><input id="registration-dob" type="date" autoComplete="bday" value={form.dateOfBirth} onChange={(event) => update('dateOfBirth', event.target.value)} /></div>
+            <div className="registration-field registration-wide"><span className="registration-label">Gender <b>*</b></span><div className="registration-gender" role="group" aria-label="Gender">{selectButton('gender', 'Male', '♂', 'Male')}{selectButton('gender', 'Female', '♀', 'Female')}{selectButton('gender', 'Other', '♟', 'Other')}</div></div>
+          </div>
+        </section>
+
+        <section className="registration-section">
+          <div className="registration-section-head"><span className="registration-section-icon">◎</span><div><h2>2. Your Goals</h2><p>What would you like to focus on? You can choose more than one.</p></div></div>
+          <div className="registration-goals" role="group" aria-label="Choose one or more goals">{goals.map(([label, symbol]) => <button type="button" key={label} aria-pressed={form.goals.includes(label)} className={`registration-choice registration-goal ${form.goals.includes(label) ? 'selected' : ''}`} onClick={() => toggleGoal(label)}><span className="registration-goal-symbol">{symbol}</span>{label}</button>)}</div>
+          <div className="registration-fields registration-measures">
+            <div className="registration-field"><label htmlFor="registration-weight">Current Weight <b>*</b></label><input id="registration-weight" type="number" min="1" max="500" step="0.1" placeholder="e.g. 70 kg" value={form.weight} onChange={(event) => update('weight', event.target.value)} required /></div>
+            <div className="registration-field"><label htmlFor="registration-height">Height <b>*</b></label><input id="registration-height" type="number" min="50" max="260" step="0.1" placeholder="e.g. 170 cm" value={form.height} onChange={(event) => update('height', event.target.value)} required /></div>
+          </div>
+        </section>
+
+        <section className="registration-section">
+          <div className="registration-section-head"><span className="registration-section-icon">🏃</span><div><h2>3. Your Current Activity Level</h2><p>Choose the option that best describes your typical day.</p></div></div>
+          <div className="registration-activity" role="group" aria-label="Current activity level">{activities.map(([label, symbol, detail]) => <button type="button" key={label} aria-pressed={form.activityLevel === label} className={`registration-choice registration-activity-choice ${form.activityLevel === label ? 'selected' : ''}`} onClick={() => update('activityLevel', label)}><span className="registration-activity-symbol">{symbol}</span><strong>{label}</strong><small>{detail}</small></button>)}</div>
+        </section>
+
+        <section className="registration-section">
+          <div className="registration-section-head"><span className="registration-section-icon safety">♥</span><div><h2>4. Health &amp; Safety</h2><p>This helps us keep you safe and provide the right guidance.</p></div></div>
+          <div className="registration-fields">
+            <div className="registration-field"><label htmlFor="registration-conditions">Any medical conditions? <span>(optional)</span></label><select id="registration-conditions" value={form.medicalConditions} onChange={(event) => update('medicalConditions', event.target.value)}><option value="">Select (or None)</option><option>None</option><option>Diabetes</option><option>High blood pressure</option><option>Heart condition</option><option>Other</option><option>Prefer not to say</option></select></div>
+            <div className="registration-field"><label htmlFor="registration-injuries">Any injuries or physical limitations? <span>(optional)</span></label><select id="registration-injuries" value={form.injuries} onChange={(event) => update('injuries', event.target.value)}><option value="">Select (or None)</option><option>None</option><option>Back or neck</option><option>Knee or hip</option><option>Shoulder or arm</option><option>Other</option><option>Prefer not to say</option></select></div>
+            <fieldset className="registration-field"><legend>Are you currently taking any medication?</legend><div className="registration-radios">{['No', 'Yes'].map((value) => <label key={value}><input type="radio" name="medication" value={value} checked={form.medication === value} onChange={() => update('medication', value)} />{value}</label>)}</div></fieldset>
+            <fieldset className="registration-field"><legend>Any food allergies or intolerances?</legend><div className="registration-radios">{['No', 'Yes', 'Not sure'].map((value) => <label key={value}><input type="radio" name="allergies" value={value} checked={form.allergies === value} onChange={() => update('allergies', value)} />{value}</label>)}</div></fieldset>
+            <div className="registration-field registration-wide"><label htmlFor="registration-notes">Anything else we should know? <span>(optional)</span></label><textarea id="registration-notes" className="registration-notes" placeholder="Preferences, previous experience, or anything that could help your coach." value={form.notes} onChange={(event) => update('notes', event.target.value)} /></div>
+          </div>
+        </section>
+        {error && <p className="registration-error" role="alert">{error}</p>}
+        <button className="registration-submit" type="submit" disabled={busy}>{busy ? 'Creating account...' : 'Create Account　 →'}</button>
+        <p className="registration-legal">🔒 By creating an account, you agree to our <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a>. No password is needed to get started.</p>
+      </form>
+    </div>
+  </main>
 }
 
 export function LegacyRegisterPage() {
@@ -146,53 +264,243 @@ function PasswordChange() { const { changePassword, logout } = useAuth(); const 
 export function ProtectedApp() {
   const { user } = useAuth()
   if (user?.mustChangePassword) return <main className="dashboard-page"><PasswordChange /></main>
-  if (user?.role === 'trainer' && (window.location.pathname === '/trainer/clients' || window.location.pathname === '/admin/clients')) return <TrainerClients />
-  if (user?.role === 'trainer' && window.location.pathname.startsWith('/admin/clients/')) return <TrainerClientDetailPage />
+  if ((user?.role === 'owner' || user?.role === 'trainer') && (window.location.pathname === '/trainer/clients' || window.location.pathname === '/admin/clients')) return <TrainerClients />
+  if ((user?.role === 'owner' || user?.role === 'trainer') && window.location.pathname.startsWith('/admin/clients/')) return <TrainerClientDetailPage />
+  if ((user?.role === 'owner' || user?.role === 'trainer') && (window.location.pathname === '/trainer/daily-checkins' || window.location.pathname === '/trainer/daily-checkin')) return <TrainerDailyCheckIns />
   if (window.location.pathname === '/report') return <MonthlyReportView />
   return <Dashboard />
 }
 
 function Dashboard() {
-  const { user, logout, getDashboard } = useAuth(); const roomId = Number(new URLSearchParams(window.location.search).get('clientId')) || undefined; const [data, setData] = useState<DashboardData | null>(null); const [error, setError] = useState(''); useEffect(() => { getDashboard(roomId).then(setData).catch((reason: Error) => setError(reason.message)) }, []); if (error) return <main className="dashboard-page"><p className="auth-error">{error}</p></main>; return <main className="dashboard-page"><header className="dashboard-header"><div><p className="eyebrow"><span className="eyebrow-dot" /> {user?.role === 'trainer' ? 'TRAINER CONSOLE' : 'YOUR TRAINING ROOM'}</p><h1>{user?.role === 'trainer' && !roomId ? 'The people behind the progress.' : `Welcome back${data?.profile?.name ? `, ${data.profile.name}` : ''}.`}</h1></div><button className="text-button" onClick={logout}>Sign out</button></header>{user?.role === 'trainer' && !roomId ? <TrainerHome /> : <ClientHome data={data} roomId={roomId} />}</main>
+  const { user, logout, getDashboard } = useAuth(); const roomId = Number(new URLSearchParams(window.location.search).get('clientId')) || undefined; const [data, setData] = useState<DashboardData | null>(null); const [error, setError] = useState(''); useEffect(() => { getDashboard(roomId).then(setData).catch((reason: Error) => setError(reason.message)) }, []); if (error) return <main className="dashboard-page"><p className="auth-error">{error}</p></main>; const isTrainerDashboard = (user?.role === 'trainer' || user?.role === 'owner') && !roomId; return <main className={`dashboard-page ${isTrainerDashboard ? 'trainer-dashboard-page' : ''}`}><header className="dashboard-header"><div><p className="eyebrow"><span className="eyebrow-dot" /> {user?.role === 'trainer' ? 'TRAINER CONSOLE' : 'YOUR TRAINING ROOM'}</p><h1>{isTrainerDashboard ? 'The people behind the progress.' : `Welcome back${data?.profile?.name ? `, ${data.profile.name}` : ''}.`}</h1>{isTrainerDashboard && <p className="dashboard-intro">A clear view of client rooms, check-ins, and the next useful action.</p>}</div><button className="text-button" onClick={logout}>Sign out</button></header>{isTrainerDashboard ? <TrainerHome /> : <ClientHome data={data} roomId={roomId} />}</main>
 }
 function ClientHome({ data, roomId }: { data: DashboardData | null; roomId?: number }) { return <ClientProfileDashboard data={data} roomId={roomId} /> }
 function TrainerHome() { return <div className="dashboard-grid"><section className="dashboard-card profile-card"><span className="card-kicker">CLIENT DIRECTORY</span><h2>Client rooms</h2><p>Private profiles and progress, all in one place.</p><a href="/admin/clients">Open client directory →</a></section><section className="dashboard-card"><span className="card-kicker">QUICK ADD</span><p>Create a client account, then hand over their temporary password securely.</p><a href="/admin/clients">Add a client →</a></section></div> }
 
+function TrainerDailyCheckIns() {
+  const [dashboard, setDashboard] = useState<TrainerDailyDashboard | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [selectedDate, setSelectedDate] = useState(getToday())
+  const [filter, setFilter] = useState<'all' | 'checkedIn' | 'notCheckedIn'>('all')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const headers = { Authorization: `Bearer ${localStorage.getItem('manufit-token') ?? ''}` }
+
+    async function loadDashboard() {
+      setLoading(true)
+      setError('')
+      try {
+        const response = await fetch(`${API}/trainer/dashboard?date=${selectedDate}`, { headers, signal: controller.signal })
+        const payload = await response.json()
+        if (!response.ok) throw new Error(payload.error ?? 'Unable to load daily check-ins.')
+        setDashboard(payload as TrainerDailyDashboard)
+      } catch (reason) {
+        if (!controller.signal.aborted) {
+          setDashboard(null)
+          setError(reason instanceof Error ? reason.message : 'Unable to load daily check-ins.')
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+
+    void loadDashboard()
+    return () => controller.abort()
+  }, [selectedDate])
+
+  const clients = dashboard?.checkins ?? []
+  const checkedInCount = dashboard?.checkedIn ?? 0
+  const notCheckedInCount = clients.length - checkedInCount
+  const visibleClients = filterDailyCheckIns(clients, filter)
+
+  const renderMood = (kind: 'portion' | 'sleep' | 'workout' | 'stress', value: string | number | null) => {
+    const mood = classifyDailyCheckInMood(kind, value)
+    if (mood === 'empty') return <span className="daily-checkin-dash" aria-label="Not recorded">—</span>
+    const MoodIcon = mood === 'good' ? FiSmile : mood === 'mid' ? FiMeh : FiFrown
+    const label = kind === 'sleep' ? `${value} hours` : String(value)
+    return <span className={`daily-checkin-mood ${mood}`} title={label} aria-label={label}><MoodIcon aria-hidden="true" /></span>
+  }
+
+  return <main className="dashboard-page trainer-daily-checkins-page">
+    <section className="daily-checkins-panel" aria-label="Daily client check-ins">
+      <div className="daily-checkins-toolbar">
+        <label className="daily-checkins-date">
+          <span className="visually-hidden">Select check-in date</span>
+          <input type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value || getToday())} />
+        </label>
+      </div>
+      <div className="daily-checkins-tabs" role="tablist" aria-label="Filter clients by check-in status">
+        <button type="button" role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>All Clients ({dashboard?.totalClients ?? 0})</button>
+        <button type="button" role="tab" aria-selected={filter === 'checkedIn'} className={filter === 'checkedIn' ? 'active' : ''} onClick={() => setFilter('checkedIn')}>Checked in ({checkedInCount})</button>
+        <button type="button" role="tab" aria-selected={filter === 'notCheckedIn'} className={filter === 'notCheckedIn' ? 'active' : ''} onClick={() => setFilter('notCheckedIn')}>Not Checked in ({notCheckedInCount})</button>
+      </div>
+      {error ? <p className="daily-checkins-message" role="alert">{error}</p> : loading ? <p className="daily-checkins-message" role="status">Loading check-ins…</p> : clients.length === 0 ? (
+        <div className="daily-checkins-empty">
+          <span className="daily-checkins-empty-icon"><FiUsers aria-hidden="true" /></span>
+          <h2>No client check-ins yet</h2>
+          <p>Real client activity will appear here when clients join ManuFit and start checking in.</p>
+          <a href="/trainer/clients">Open client directory</a>
+        </div>
+      ) : visibleClients.length === 0 ? (
+        <div className="daily-checkins-empty daily-checkins-filter-empty">
+          <h2>No matching clients</h2>
+          <p>There are no clients in this check-in category for the selected date.</p>
+        </div>
+      ) : (
+        <div className="daily-checkins-table-wrap" role="region" aria-label="Client check-in table" tabIndex={0}>
+          <table className="daily-checkins-table">
+            <thead><tr><th scope="col">Client</th><th scope="col">Portion</th><th scope="col">Sleep</th><th scope="col">Workout</th><th scope="col">Stress</th><th scope="col">Checked in</th></tr></thead>
+            <tbody>{visibleClients.map((client) => {
+              const name = client.name?.trim() || client.email || 'Name unavailable'
+              const initials = name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase()
+              return <tr key={client.client_id}>
+                <td><a className="daily-checkins-client" href={`/admin/clients/${client.client_id}`}><span className="daily-checkins-avatar" aria-hidden="true">{initials || '—'}</span><strong>{name}</strong></a></td>
+                <td>{renderMood('portion', client.portion)}</td>
+                <td>{renderMood('sleep', client.sleep_hours)}</td>
+                <td>{renderMood('workout', client.workout_status)}</td>
+                <td>{renderMood('stress', client.stress_level)}</td>
+                <td>{client.date ? <span className="daily-checkins-status complete"><FiCheck aria-hidden="true" />Checked in</span> : <span className="daily-checkins-status pending">Not checked in</span>}</td>
+              </tr>
+            })}</tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  </main>
+}
+
 function TrainerClients() {
-  const { logout } = useAuth();
   const [clients, setClients] = useState<ClientEntry[]>([]);
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('Active');
   const [form, setForm] = useState({ name: '', email: '', password: '', goal: '' });
   const [message, setMessage] = useState('');
+  const [messageIsError, setMessageIsError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
   const headers = { Authorization: `Bearer ${localStorage.getItem('manufit-token') ?? ''}`, 'Content-Type': 'application/json' };
 
   async function load() {
-    const response = await fetch(`${API}/trainer/clients`, { headers });
-    const payload = await response.json();
-    setClients((payload.clients ?? []) as ClientEntry[])
+    setLoading(true);
+    try {
+      const response = await fetch(`${API}/trainer/clients`, { headers });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error ?? 'Unable to load clients.');
+      setClients((payload.clients ?? []) as ClientEntry[]);
+      setLoadError('');
+    } catch (reason) {
+      setClients([]);
+      setLoadError(reason instanceof Error ? reason.message : 'Unable to load clients.');
+    } finally {
+      setLoading(false);
+    }
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { void load() }, [])
 
   async function add(event: FormEvent) {
     event.preventDefault();
-    const response = await fetch(`${API}/trainer/clients`, { method: 'POST', headers, body: JSON.stringify(form) });
-    const data = await response.json();
-    setMessage(response.ok ? 'Client account created.' : data.error);
-    if (response.ok) { setForm({ name: '', email: '', password: '', goal: '' }); load() }
+    setSaving(true);
+    setMessage('');
+    try {
+      const response = await fetch(`${API}/trainer/clients`, { method: 'POST', headers, body: JSON.stringify(form) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'Unable to create client.');
+      setMessage('Client account created.');
+      setMessageIsError(false);
+      setForm({ name: '', email: '', password: '', goal: '' });
+      setShowAddForm(false);
+      await load();
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : 'Unable to create client.');
+      setMessageIsError(true);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function reset(id: number) {
     const password = window.prompt('Set a temporary password (8+ characters):');
     if (!password) return;
-    const response = await fetch(`${API}/trainer/clients/${id}/reset-password`, { method: 'POST', headers, body: JSON.stringify({ password }) });
-    setMessage(response.ok ? 'Temporary password reset.' : (await response.json()).error);
-    load();
+    setMessage('');
+    try {
+      const response = await fetch(`${API}/trainer/clients/${id}/reset-password`, { method: 'POST', headers, body: JSON.stringify({ password }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'Unable to reset password.');
+      setMessage('Temporary password reset.');
+      setMessageIsError(false);
+      await load();
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : 'Unable to reset password.');
+      setMessageIsError(true);
+    }
   }
 
-  const filteredClients = clients.filter((client) => `${client.name} ${client.email}`.toLowerCase().includes(query.toLowerCase()));
+  const filteredClients = clients.filter((client) => {
+    const matchesSearch = `${client.name ?? ''} ${client.email ?? ''} ${client.goal ?? ''}`.toLowerCase().includes(query.trim().toLowerCase());
+    const matchesStatus = statusFilter === 'All Clients' || statusFilter === 'Active';
+    return matchesSearch && matchesStatus;
+  });
 
-  return <main className="dashboard-page"><header className="dashboard-header"><div><p className="eyebrow"><span className="eyebrow-dot" /> CLIENT DIRECTORY</p><h1>Every room, thoughtfully held.</h1></div><div><button className="text-button" onClick={() => { window.location.href = '/' }}>Dashboard</button> <button className="text-button" onClick={logout}>Sign out</button></div></header><div className="directory-grid"><section className="dashboard-card"><span className="card-kicker">NEW CLIENT</span><form onSubmit={add} className="directory-form"><input placeholder="Client name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /><input type="email" placeholder="Client email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /><input type="password" placeholder="Temporary password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required /><input placeholder="Goal" value={form.goal} onChange={(event) => setForm({ ...form, goal: event.target.value })} /><button type="submit" className="auth-submit">CREATE CLIENT <span>→</span></button>{message && <p className="auth-error">{message}</p>}</form></section><section className="dashboard-card"><span className="card-kicker">CLIENTS</span><div className="client-filter"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search clients" /></div><div className="directory-list">{filteredClients.length ? filteredClients.map((client) => <article key={client.id} className="client-row"><div><p className="card-kicker">CLIENT</p><h2>{client.name}</h2><p>{client.goal || 'No goal set yet.'}</p><small>{client.email}</small></div><div className="client-row-actions"><button type="button" className="client-view-button" onClick={() => { window.location.href = `/admin/clients/${client.id}` }}>View Client</button><button type="button" className="text-button" onClick={() => reset(client.id)}>Reset password</button></div></article>) : <p className="empty-history">No clients match your search.</p>}</div></section></div></main>
+  return <>
+    <main className="dashboard-page client-directory-page">
+      <section className="client-directory-panel">
+        <div className="clients-panel-head">
+          <h2>Clients ({clients.length})</h2>
+          <button type="button" className="clients-add-button" onClick={() => { setMessage(''); setShowAddForm(true) }}>＋ Add Client</button>
+        </div>
+        <div className="clients-filters">
+          <label className="clients-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search clients" placeholder="Search clients..." value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+          <select aria-label="Filter clients by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option>Active</option>
+            <option>All Clients</option>
+            <option>Inactive</option>
+          </select>
+        </div>
+        {message && (!messageIsError || !showAddForm) && <p className={`clients-feedback ${messageIsError ? 'error' : 'success'}`} role={messageIsError ? 'alert' : 'status'}>{message}</p>}
+        {loadError ? <p className="clients-load-error" role="alert">{loadError}</p> : loading ? <p className="clients-load-state">Loading clients...</p> : <div className="clients-table-wrap">
+          <table className="clients-table">
+            <thead><tr><th>Name</th><th>Status</th><th>Goal</th><th>Joined</th><th>Habit Score</th><th>View</th></tr></thead>
+            <tbody>
+              {filteredClients.length ? filteredClients.map((client) => {
+                const name = client.name?.trim() || 'Name unavailable';
+                const initials = name === 'Name unavailable' ? '—' : name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('');
+                const score = typeof client.habitScore === 'number' && Number.isFinite(client.habitScore) ? Math.round(client.habitScore <= 1 ? client.habitScore * 100 : client.habitScore) : null;
+                return <tr key={client.id}>
+                  <td data-label="Name"><span className="client-person"><span className="client-list-avatar">{initials}</span><span>{name}</span></span></td>
+                  <td data-label="Status"><span className="clients-status active">Active</span></td>
+                  <td data-label="Goal">{client.goal?.trim() || '—'}</td>
+                  <td data-label="Joined">{formatClientJoined(client.createdAt ?? client.created_at)}</td>
+                  <td data-label="Habit Score"><span className={`clients-score${score !== null && score < 70 ? ' low' : ''}`}>{score ?? '—'}</span></td>
+                  <td data-label="View" className="clients-view-cell"><div className="clients-row-actions">
+                    <a className="client-view-button" href={`/admin/clients/${client.id}`} aria-label={`View ${name}`}>View</a>
+                    <button type="button" className="client-reset-button" onClick={() => { void reset(client.id) }}>Reset password</button>
+                  </div></td>
+                </tr>;
+              }) : <tr><td className="clients-empty" colSpan={6}>{statusFilter === 'Inactive' ? 'No inactive clients are recorded.' : 'No clients match your search.'}</td></tr>}
+            </tbody>
+          </table>
+        </div>}
+      </section>
+    </main>
+    {showAddForm && <div className="clients-dialog-backdrop">
+      <section className="clients-dialog" role="dialog" aria-modal="true" aria-labelledby="clients-dialog-title">
+        <div className="clients-dialog-head"><div><span className="card-kicker">NEW CLIENT</span><h2 id="clients-dialog-title">Add a client</h2></div><button type="button" className="clients-dialog-cancel" onClick={() => setShowAddForm(false)}>Cancel</button></div>
+        <form onSubmit={add} className="clients-create-form">
+          <label>Client name<input autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /></label>
+          <label>Client email<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
+          <label>Temporary password<input type="password" minLength={8} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required /></label>
+          <label>Goal <span>(optional)</span><input value={form.goal} onChange={(event) => setForm({ ...form, goal: event.target.value })} /></label>
+          {messageIsError && message && <p className="clients-feedback error" role="alert">{message}</p>}
+          <button type="submit" className="clients-add-button" disabled={saving}>{saving ? 'Creating...' : 'Create Client'}</button>
+        </form>
+      </section>
+    </div>}
+  </>;
 }
 
 function TrainerClientDetailPage() {

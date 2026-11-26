@@ -1,0 +1,103 @@
+{
+  "planHash": "4372369cfac069dc9da25cad6b90e09b41f0fe6dc72662fe112aa7429ba2d6a9",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-11-25T19:12:53.3633544Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E gym-trainer-website@1.0.0 build\r\n\u003E tsc -b \u0026\u0026 vite build\r\n\r\n\u001B[36mvite v4.5.14 \u001B[32mbuilding for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u001B[32m\u2713\u001B[39m 633 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\n\u001B[2mdist/\u001B[22m\u001B[32mindex.html                                          \u001B[39m\u001B[1m\u001B[2m    1.45 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:   0.72 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[32massets/manufit-progress-photos-guide-618c5c4a.html  \u001B[39m\u001B[1m\u001B[2m1,021.20 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip: 761.05 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[35massets/index-48e6f017.css                           \u001B[39m\u001B[1m\u001B[2m  185.84 kB\u001B[22m\u001B[1m\u001B[22m\u001B[2m \u2502 gzip:  34.50 kB\u001B[22m\r\n\u001B[2mdist/\u001B[22m\u001B[36massets/index-17e61047.js                            \u001B[39m\u001B[1m\u001B[33m  642.53 kB\u001B[39m\u001B[22m\u001B[2m \u2502 gzip: 185.24 kB\u001B[22m\r\n\u001B[33m\r\n(!) Some chunks are larger than 500 kBs after minification. Consider:\r\n- Using dynamic import() to code-split the application\r\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\r\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001B[39m\r\n\u001B[32m\u2713 built in 1m 15s\u001B[39m\r\n",
+        "durationMs": 151394
+      },
+      {
+        "name": "dev-server-serves-home",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\r\n\u003Chtml lang=\u0022en\u0022\u003E\r\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\r\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\r\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/svg\u002Bxml\u0022 href=\u0022/favicon.svg\u0022 /\u003E\r\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\r\n    \u003Cmeta name=\u0022description\u0022 content=\u0022A simple daily tracker for food, sleep, stress and training.\u0022 /\u003E\r\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#f4f3ef\u0022 /\u003E\r\n    \u003Ctitle\u003EDaily Tracker\u003C/title\u003E\r\n    \r\n    \u003C!-- Schema Markup for SEO --\u003E\r\n    \u003Cscript type=\u0022application/ld\u002Bjson\u0022\u003E\r\n    {\r\n      \u0022@context\u0022: \u0022https://schema.org\u0022,\r\n      \u0022@type\u0022: \u0022LocalBusiness\u0022,\r\n      \u0022name\u0022: \u0022Elite Fitness Pro\u0022,\r\n      \u0022description\u0022: \u0022Premium personal gym training and fitness coaching services\u0022,\r\n      \u0022url\u0022: \u0022https://elitefitnespro.com\u0022,\r\n      \u0022telephone\u0022: \u0022\u002B1 (555) 123-4567\u0022,\r\n      \u0022address\u0022: {\r\n        \u0022@type\u0022: \u0022PostalAddress\u0022,\r\n        \u0022streetAddress\u0022: \u0022123 Fitness Avenue\u0022,\r\n        \u0022addressLocality\u0022: \u0022New York\u0022,\r\n        \u0022addressRegion\u0022: \u0022NY\u0022,\r\n        \u0022postalCode\u0022: \u002210001\u0022,\r\n        \u0022addressCountry\u0022: \u0022US\u0022\r\n      },\r\n      \u0022priceRange\u0022: \u0022$$$\u0022,\r\n      \u0022sameAs\u0022: [\r\n        \u0022https://instagram.com/elitefitnespro\u0022,\r\n        \u0022https://facebook.com/elitefitnespro\u0022\r\n      ]\r\n    }\r\n    \u003C/script\u003E\r\n  \u003C/head\u003E\r\n  \u003Cbody class=\u0022bg-dark-900 text-white\u0022\u003E\r\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\r\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\r\n  \u003C/body\u003E\r\n\u003C/html\u003E\r\n\n--- server output ---\n\r\n\u003E gym-trainer-website@1.0.0 dev\r\n\u003E vite --host 127.0.0.1 --port 5187 --strictPort\r\n\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v4.5.14\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m4074\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5187\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 13686
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E gym-trainer-website@1.0.0 test\r\n\u003E vitest run\r\n\r\n\r\n\u001B[7m\u001B[1m\u001B[36m RUN \u001B[39m\u001B[22m\u001B[27m \u001B[36mv1.6.1\u001B[39m \u001B[90mC:/Users/DELL/Documents/manufit\u001B[39m\r\n\r\n \u001B[32m\u2713\u001B[39m src/features/trainer/dailyCheckins.test.ts \u001B[2m (\u001B[22m\u001B[2m2 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 56\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m server/dailyTracking.test.ts \u001B[2m (\u001B[22m\u001B[2m2 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 68\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m server/monthlyProgressStorage.test.ts \u001B[2m (\u001B[22m\u001B[2m4 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 77\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m src/features/monthlytrack/measurements.test.ts \u001B[2m (\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[90m 27\u001B[2mms\u001B[22m\u001B[39m\r\n\r\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m4 passed\u001B[39m\u001B[22m\u001B[90m (4)\u001B[39m\r\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m11 passed\u001B[39m\u001B[22m\u001B[90m (11)\u001B[39m\r\n\u001B[2m   Start at \u001B[22m 11:12:32\r\n\u001B[2m   Duration \u001B[22m 20.60s\u001B[2m (transform 2.47s, setup 5ms, collect 4.17s, tests 228ms, environment 15ms, prepare 32.46s)\u001B[22m\r\n\r\n",
+        "durationMs": 42293,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 11,
+          "testsPassed": 11,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      }
+    ],
+    "executions": [
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\Users\\DELL\\Documents\\manufit",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "dev-server-serves-home",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5187",
+          "--strictPort"
+        ],
+        "cwd": "C:\\Users\\DELL\\Documents\\manufit",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\DELL\\Documents\\manufit",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

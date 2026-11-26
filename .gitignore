@@ -49,6 +49,7 @@ Thumbs.db
 # Testing
 coverage
 .nyc_output
+server/private/
 
 # Temporary files
 tmp

@@ -27,7 +27,7 @@ export default function ClientProfileDashboard({ data, roomId }: ClientProfileDa
   return (
     <main className="client-dashboard">
       <header className="client-dashboard-header">
-        <div className="client-brand"><span className="client-brand-mark">MF</span><span>ManuFit</span></div>
+        <div className="client-brand"><span className="mf-logo-mark client-brand-mark" aria-hidden="true" /><span>ManuFit</span></div>
         <div className="client-header-actions">
           <button type="button" className="client-icon-button" aria-label="Settings"><FiSettings size={18} /></button>
           <button type="button" className="client-avatar" aria-label="Sign out" onClick={() => { logout(); window.location.assign('/') }}>
